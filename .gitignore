@@ -1,0 +1,10 @@
+# Local Documentation
+implementation_plan.md
+
+# System Logs
+.system_generated/
+*.log
+
+# OS Files
+.DS_Store
+Thumbs.db
