@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Atmosphere | Modern Weather App</title>
     <!-- SEO Meta Tags -->
-    <meta name="description" content="Discover global weather with Atmosphere. Get real-time updates and 5-day forecasts with a sleek, premium interface.">
+    <meta name="description" content="Current weather and a 5-day forecast for any city.">
     <meta name="keywords" content="weather, forecast, global, climate, dashboard, glassmorphism">
     <!-- Favicon would go here -->
     <link rel="stylesheet" href="style.css">
@@ -14,21 +14,21 @@
     <div class="background-overlay"></div>
     
     <main class="container">
-        <!-- Sidebar for Country Selection -->
+        <!-- Sidebar for choosing a place -->
         <aside class="sidebar glass-panel">
             <h1>Atmosphere</h1>
-            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: -1rem;">Global Intelligence</p>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: -1rem;">Weather for any city</p>
             
             <div class="search-container">
                 <input type="text" id="countrySearch" placeholder="Search a city or country..." autocomplete="off">
                 <div class="country-list" id="countryList">
-                    <!-- Countries will be injected here -->
-                    <div class="country-item">Loading countries...</div>
+                    <!-- Places are added by script.js -->
+                    <div class="country-item">Loading places...</div>
                 </div>
             </div>
             
             <div class="sidebar-footer" style="margin-top: auto; font-size: 0.75rem; color: var(--text-muted);">
-                Powered by Open-Meteo & REST Countries
+                Data: Open-Meteo
             </div>
         </aside>
 
@@ -38,7 +38,7 @@
             <div class="glass-panel" id="weatherContent">
                 <div class="current-weather">
                     <div class="weather-info">
-                        <div class="location" id="locationName">Select a country</div>
+                        <div class="location" id="locationName">Select a place</div>
                         <h2 id="currentCondition">---</h2>
                         <div class="weather-temp">
                             <span id="tempValue">--</span><span class="temp-unit">°C</span>
@@ -78,7 +78,7 @@
             <!-- Initial Empty State / Loading -->
             <div id="initialState" style="text-align: center; padding: 4rem 2rem;">
                 <h2 style="font-size: 2rem; opacity: 0.8; margin-bottom: 1rem;">Welcome to Atmosphere</h2>
-                <p style="color: var(--text-muted); max-width: 400px; margin: 0 auto;">Select a country from the sidebar to view current weather conditions and a 5-day atmospheric forecast.</p>
+                <p style="color: var(--text-muted); max-width: 400px; margin: 0 auto;">Pick a place or search for one to see the current weather and a 5-day forecast.</p>
             </div>
         </section>
     </main>

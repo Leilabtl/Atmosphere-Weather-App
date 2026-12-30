@@ -1,6 +1,6 @@
 /**
  * Atmosphere - Weather Application Core
- * Using REST Countries API and Open-Meteo API
+ * Uses the Open-Meteo forecast and geocoding APIs
  */
 
 const elements = {
@@ -20,29 +20,32 @@ const elements = {
     forecastGrid: document.getElementById('forecastGrid')
 };
 
-let allCountries = [];
 let searchTimeout = null;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
-    fetchInitialCountries();
+    displayResults(START_PLACES);
     elements.countrySearch.addEventListener('input', handleSearch);
 });
 
-// Fetch initial countries for the "default" view
-async function fetchInitialCountries() {
-    try {
-        const response = await fetch('https://restcountries.com/v3.1/all?fields=name,latlng,flags,cca2');
-        if (!response.ok) throw new Error('Failed to fetch countries');
-        
-        const data = await response.json();
-        allCountries = data.sort((a, b) => a.name.common.localeCompare(b.name.common));
-        displayResults(allCountries.slice(0, 20), true); // Show first 20 initially
-    } catch (error) {
-        console.error('Error fetching countries:', error);
-        elements.countryList.innerHTML = '<div class="country-item">Error loading initial locations</div>';
-    }
-}
+// Places shown before the user searches
+const START_PLACES = [
+    { name: 'Helsinki', country: 'Finland', latitude: 60.17, longitude: 24.94 },
+    { name: 'Kotka', country: 'Finland', latitude: 60.47, longitude: 26.95 },
+    { name: 'Tampere', country: 'Finland', latitude: 61.50, longitude: 23.79 },
+    { name: 'Oulu', country: 'Finland', latitude: 65.01, longitude: 25.47 },
+    { name: 'Rovaniemi', country: 'Finland', latitude: 66.50, longitude: 25.73 },
+    { name: 'Stockholm', country: 'Sweden', latitude: 59.33, longitude: 18.07 },
+    { name: 'Tallinn', country: 'Estonia', latitude: 59.44, longitude: 24.75 },
+    { name: 'Berlin', country: 'Germany', latitude: 52.52, longitude: 13.41 },
+    { name: 'Paris', country: 'France', latitude: 48.85, longitude: 2.35 },
+    { name: 'London', country: 'United Kingdom', latitude: 51.51, longitude: -0.13 },
+    { name: 'Istanbul', country: 'Turkey', latitude: 41.01, longitude: 28.95 },
+    { name: 'Tehran', country: 'Iran', latitude: 35.69, longitude: 51.42 },
+    { name: 'Seoul', country: 'South Korea', latitude: 37.57, longitude: 126.98 },
+    { name: 'Tokyo', country: 'Japan', latitude: 35.69, longitude: 139.69 },
+    { name: 'New York', country: 'United States', latitude: 40.71, longitude: -74.01 }
+];
 
 // Handle search with debounce
 function handleSearch() {
@@ -50,13 +53,13 @@ function handleSearch() {
     const query = elements.countrySearch.value.trim();
     
     if (query.length < 2) {
-        displayResults(allCountries.slice(0, 20), true);
+        displayResults(START_PLACES);
         return;
     }
 
     searchTimeout = setTimeout(async () => {
         const results = await searchLocations(query);
-        displayResults(results, false);
+        displayResults(results);
     }, 300);
 }
 
@@ -73,8 +76,8 @@ async function searchLocations(query) {
     }
 }
 
-// Display results in the sidebar list (can be countries or cities)
-function displayResults(items, isInitialCountries) {
+// Display places in the sidebar list
+function displayResults(items) {
     elements.countryList.innerHTML = '';
     
     if (items.length === 0) {
@@ -85,26 +88,16 @@ function displayResults(items, isInitialCountries) {
     items.forEach(item => {
         const div = document.createElement('div');
         div.className = 'country-item';
-        
-        if (isInitialCountries) {
-            // Initial country format
-            div.innerHTML = `
-                <img src="${item.flags.png}" alt="${item.name.common}">
-                <span>${item.name.common}</span>
-            `;
-            div.addEventListener('click', () => selectLocation(item.name.common, item.latlng[0], item.latlng[1]));
-        } else {
-            // Geocoding API result format
-            const admin1 = item.admin1 ? `, ${item.admin1}` : '';
-            div.innerHTML = `
-                <span style="font-size: 1.2rem">📍</span>
-                <div style="display: flex; flex-direction: column">
-                    <span style="font-weight: 600">${item.name}</span>
-                    <span style="font-size: 0.75rem; color: var(--text-muted)">${item.country}${admin1}</span>
-                </div>
-            `;
-            div.addEventListener('click', () => selectLocation(`${item.name}, ${item.country}`, item.latitude, item.longitude));
-        }
+
+        const admin1 = item.admin1 ? `, ${item.admin1}` : '';
+        div.innerHTML = `
+            <span style="font-size: 1.2rem">📍</span>
+            <div style="display: flex; flex-direction: column">
+                <span style="font-weight: 600">${item.name}</span>
+                <span style="font-size: 0.75rem; color: var(--text-muted)">${item.country}${admin1}</span>
+            </div>
+        `;
+        div.addEventListener('click', () => selectLocation(`${item.name}, ${item.country}`, item.latitude, item.longitude));
         elements.countryList.appendChild(div);
     });
 }
@@ -153,10 +146,11 @@ function updateUI(countryName, weather) {
     elements.currentCondition.textContent = getWeatherInfo(current.weathercode).label;
     
     // Stats
-    // For humidity/precipitation, take the first value from hourly (current hour)
-    elements.humidityValue.textContent = `${hourly.relativehumidity_2m[0]}%`;
+    // Hourly values start at midnight, so find the entry for the current hour
+    const hour = Math.max(0, hourly.time.indexOf(`${current.time.slice(0, 13)}:00`));
+    elements.humidityValue.textContent = `${hourly.relativehumidity_2m[hour]}%`;
     elements.windValue.textContent = `${current.windspeed} km/h`;
-    elements.precipValue.textContent = `${hourly.precipitation_probability[0]}%`;
+    elements.precipValue.textContent = `${hourly.precipitation_probability[hour]}%`;
 
     // Icon and background
     const weatherInfo = getWeatherInfo(current.weathercode);
@@ -206,16 +200,25 @@ function getWeatherInfo(code) {
         51: { label: 'Light Drizzle', icon: '🌦️', bg: '--bg-rainy' },
         53: { label: 'Drizzle', icon: '🌦️', bg: '--bg-rainy' },
         55: { label: 'Heavy Drizzle', icon: '🌦️', bg: '--bg-rainy' },
+        56: { label: 'Freezing Drizzle', icon: '🌧️', bg: '--bg-rainy' },
+        57: { label: 'Freezing Drizzle', icon: '🌧️', bg: '--bg-rainy' },
         61: { label: 'Light Rain', icon: '🌧️', bg: '--bg-rainy' },
         63: { label: 'Rain', icon: '🌧️', bg: '--bg-rainy' },
         65: { label: 'Heavy Rain', icon: '🌧️', bg: '--bg-rainy' },
+        66: { label: 'Freezing Rain', icon: '🌧️', bg: '--bg-rainy' },
+        67: { label: 'Freezing Rain', icon: '🌧️', bg: '--bg-rainy' },
         71: { label: 'Light Snow', icon: '❄️', bg: '--bg-snowy' },
         73: { label: 'Snow', icon: '❄️', bg: '--bg-snowy' },
         75: { label: 'Heavy Snow', icon: '❄️', bg: '--bg-snowy' },
+        77: { label: 'Snow Grains', icon: '❄️', bg: '--bg-snowy' },
         80: { label: 'Rain Showers', icon: '🌦️', bg: '--bg-rainy' },
         81: { label: 'Rain Showers', icon: '🌦️', bg: '--bg-rainy' },
         82: { label: 'Heavy Showers', icon: '🌧️', bg: '--bg-rainy' },
-        95: { label: 'Thunderstorm', icon: '🌩️', bg: '--bg-stormy' }
+        85: { label: 'Snow Showers', icon: '🌨️', bg: '--bg-snowy' },
+        86: { label: 'Heavy Snow Showers', icon: '🌨️', bg: '--bg-snowy' },
+        95: { label: 'Thunderstorm', icon: '🌩️', bg: '--bg-stormy' },
+        96: { label: 'Thunderstorm with Hail', icon: '⛈️', bg: '--bg-stormy' },
+        99: { label: 'Thunderstorm with Hail', icon: '⛈️', bg: '--bg-stormy' }
     };
 
     return mapping[code] || { label: 'Unknown', icon: '🌍', bg: '--bg-default' };

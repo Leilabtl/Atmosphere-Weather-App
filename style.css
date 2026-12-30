@@ -7,13 +7,13 @@
     --accent: #f43f5e;
     --bg-dark: #0f172a;
     --text-main: #f8fafc;
-    --text-muted: #94a3b8;
+    --text-muted: #e2e8f0;
     
     /* Weather Backgrounds */
-    --bg-sunny: linear-gradient(135deg, #fbbf24, #f59e0b, #ea580c);
+    --bg-sunny: linear-gradient(135deg, #d97706, #c2570c, #9a3412);
     --bg-cloudy: linear-gradient(135deg, #94a3b8, #64748b, #475569);
     --bg-rainy: linear-gradient(135deg, #3b82f6, #2563eb, #1d4ed8);
-    --bg-snowy: linear-gradient(135deg, #e2e8f0, #cbd5e1, #94a3b8);
+    --bg-snowy: linear-gradient(135deg, #8fa3bd, #7389a6, #566b88);
     --bg-stormy: linear-gradient(135deg, #334155, #1e293b, #0f172a);
     --bg-default: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
 
